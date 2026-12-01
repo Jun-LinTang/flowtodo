@@ -1,0 +1,10 @@
+node_modules/
+data/
+.pnpm-store/
+.electron-cache/
+.electron-userdata/
+.uitest-data/
+.selftest-data*/
+__pycache__/
+*.log
+uitest-result.json

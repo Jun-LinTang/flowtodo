@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>待办悬浮窗</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="overlay.css" />
+  </head>
+  <body class="overlay-body">
+    <div class="ov-head" id="ov-head">
+      <span class="ov-dot" id="ov-dot"></span>
+      <span class="ov-name" id="ov-name">加载中…</span>
+      <span class="ov-progress" id="ov-progress"></span>
+      <span class="ov-tools">
+        <button class="ov-btn" id="ov-expand" title="在主窗口打开">⤢</button>
+        <button class="ov-btn" id="ov-close" title="关闭悬浮窗">✕</button>
+      </span>
+    </div>
+    <div class="ov-sub" id="ov-sub"></div>
+    <div class="ov-list" id="ov-list"></div>
+    <div class="ov-foot" id="ov-foot"></div>
+
+    <div class="toast-root" id="toast-root"></div>
+    <div class="modal-root" id="modal-root"></div>
+
+    <script src="../electron/models.js"></script>
+    <script src="ui.js"></script>
+    <script src="overlay.js"></script>
+  </body>
+</html>

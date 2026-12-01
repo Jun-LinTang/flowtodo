@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "flowtodo/template-version.json",
+  "title": "TemplateVersion",
+  "description": "模板的一个版本快照；由模板编辑器保存或由 AI 提取后人工导入",
+  "type": "object",
+  "required": ["version", "saved_at", "name", "fields", "steps", "acceptance"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "saved_at": { "type": "string" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "description": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "environment": { "type": "string" },
+    "fields": { "type": "array", "items": { "$ref": "#/definitions/field" } },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/step" }
+    },
+    "acceptance": { "type": "array", "items": { "type": "string" } },
+    "rollback_note": { "type": "string" },
+    "rollback_owner_field": { "type": "string" }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "field": {
+      "type": "object",
+      "required": ["key", "label", "type"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_\\u4e00-\\u9fa5]+$",
+          "description": "变量名，用于步骤里的 {key}"
+        },
+        "label": { "type": "string", "minLength": 1, "description": "中文显示名" },
+        "type": { "enum": ["text", "textarea", "select"] },
+        "default": { "type": "string" },
+        "required": { "type": "boolean" },
+        "options": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "仅 select 类型使用"
+        }
+      },
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "required": ["id", "title", "definition"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "minLength": 1 },
+        "definition": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,189 @@
+/* 悬浮小窗专用样式：紧凑、可拖动、列表滚动 */
+html,
+body.overlay-body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+body.overlay-body {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  font-size: 12px;
+  user-select: none;
+}
+
+.ov-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px 7px;
+  background: #131926;
+  color: #fff;
+  -webkit-app-region: drag;
+  flex: 0 0 auto;
+}
+.ov-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: #4f8bff;
+  flex: 0 0 auto;
+}
+.ov-name {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+.ov-progress {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: #9fb0cc;
+  font-variant-numeric: tabular-nums;
+}
+.ov-tools {
+  display: flex;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+}
+.ov-btn {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #dfe7f5;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0;
+}
+.ov-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+.ov-sub {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  font-size: 10.5px;
+  color: #667085;
+  background: #f8fafc;
+  border-bottom: 1px solid #eef1f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ov-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.ov-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-bottom: 1px solid #f2f4f8;
+  cursor: pointer;
+}
+.ov-item:hover {
+  background: #f7f9fd;
+}
+.ov-item.next {
+  background: #f3f8ff;
+  box-shadow: inset 3px 0 0 #2f6feb;
+}
+.ov-item.done .ov-title {
+  color: #8a94a6;
+}
+.ov-item.skipped .ov-title {
+  color: #98702a;
+}
+.ov-check {
+  width: 18px;
+  height: 18px;
+  border: 1.6px solid #c8cfdb;
+  border-radius: 6px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  padding: 0;
+  cursor: pointer;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.ov-check:hover {
+  border-color: #2f6feb;
+}
+.ov-check.on {
+  background: #059669;
+  border-color: #059669;
+  color: #fff;
+}
+.ov-check.skip {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #fff;
+}
+.ov-check svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+.ov-body {
+  flex: 1;
+  min-width: 0;
+}
+.ov-title {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #1f2937;
+  overflow-wrap: anywhere;
+}
+.ov-idx {
+  color: #98a2b3;
+  font-weight: 700;
+  margin-right: 2px;
+}
+.ov-meta {
+  font-size: 10px;
+  color: #98a2b3;
+  margin-top: 2px;
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ov-meta .ok {
+  color: #059669;
+}
+.ov-meta .warn {
+  color: #b45309;
+}
+.ov-meta .err {
+  color: #dc2626;
+}
+.ov-foot {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  padding: 8px 9px;
+  border-top: 1px solid #eef1f5;
+  background: #fbfcfd;
+}
+.ov-foot .btn {
+  flex: 1;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  border-radius: 7px;
+}
+.ov-empty {
+  padding: 24px 14px;
+  color: #98a2b3;
+  font-size: 12px;
+  text-align: center;
+}

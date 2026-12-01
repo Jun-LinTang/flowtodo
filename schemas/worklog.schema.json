@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "flowtodo/worklog.json",
+  "title": "Worklog",
+  "description": "边干活边记的工作记录，用于事后提取模板",
+  "type": "object",
+  "required": ["id", "name", "created_at", "entries"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" },
+    "status": { "enum": ["recording", "finished"] },
+    "environment": { "type": "string" },
+    "operator": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/entry" }
+    },
+    "extracted_template_id": {
+      "type": "string",
+      "description": "已从中提取出的模板 ID，为空表示还没提取过"
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["at", "text"],
+      "properties": {
+        "at": { "type": "string", "description": "时间，YYYY-MM-DD HH:mm:ss" },
+        "text": { "type": "string", "minLength": 1, "description": "我干了什么" },
+        "note": { "type": "string" },
+        "shots": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "相对 worklog 目录的截图文件名"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

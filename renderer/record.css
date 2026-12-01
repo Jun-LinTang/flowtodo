@@ -1,0 +1,139 @@
+/* 工作记录悬浮窗 */
+html,
+body.record-body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+body.record-body {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  font-size: 12px;
+  user-select: none;
+}
+.rec-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px 7px;
+  background: #131926;
+  color: #fff;
+  -webkit-app-region: drag;
+  flex: 0 0 auto;
+}
+.rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: #f59e0b;
+  flex: 0 0 auto;
+}
+.rec-name {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+.rec-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: #9fb0cc;
+}
+.rec-tools {
+  display: flex;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+}
+.rec-sub {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  font-size: 10.5px;
+  color: #667085;
+  background: #f8fafc;
+  border-bottom: 1px solid #eef1f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rec-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.rec-item {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #f2f4f8;
+  align-items: flex-start;
+}
+.rec-item:hover {
+  background: #f9fafc;
+}
+.rec-time {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #98a2b3;
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.rec-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #1f2937;
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+.rec-note {
+  font-size: 10.5px;
+  color: #98a2b3;
+  margin-top: 2px;
+}
+.rec-del {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #c0c7d3;
+  cursor: pointer;
+  flex: 0 0 auto;
+  padding: 0;
+  opacity: 0;
+}
+.rec-item:hover .rec-del {
+  opacity: 1;
+}
+.rec-del:hover {
+  background: #fdeceb;
+  color: #b42318;
+}
+.rec-foot {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  padding: 8px 9px;
+  border-top: 1px solid #eef1f5;
+  background: #fbfcfd;
+}
+.rec-foot .input {
+  height: 30px;
+  font-size: 12px;
+}
+.rec-foot .btn {
+  height: 30px;
+  font-size: 11.5px;
+  padding: 0 12px;
+}
+.rec-empty {
+  padding: 26px 14px;
+  color: #98a2b3;
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.8;
+}

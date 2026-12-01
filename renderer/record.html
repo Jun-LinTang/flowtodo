@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>记录工作</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="record.css" />
+  </head>
+  <body class="record-body">
+    <div class="rec-head" id="rec-head">
+      <span class="rec-dot"></span>
+      <span class="rec-name" id="rec-name">记录工作</span>
+      <span class="rec-count" id="rec-count"></span>
+      <span class="rec-tools">
+        <button class="ov-btn" id="rec-finish" title="结束并保存">✓</button>
+        <button class="ov-btn" id="rec-close" title="关闭">✕</button>
+      </span>
+    </div>
+    <div class="rec-sub" id="rec-sub"></div>
+    <div class="rec-list" id="rec-list"></div>
+    <div class="rec-foot">
+      <input class="input" id="rec-input" placeholder="刚做了什么？回车添加" />
+      <button class="btn btn-primary" id="rec-add">添加</button>
+    </div>
+
+    <div class="toast-root" id="toast-root"></div>
+    <div class="modal-root" id="modal-root"></div>
+
+    <script src="../electron/models.js"></script>
+    <script src="ui.js"></script>
+    <script src="record.js"></script>
+  </body>
+</html>

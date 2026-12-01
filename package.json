@@ -1,0 +1,18 @@
+{
+  "name": "flowtodo",
+  "version": "0.3.1",
+  "description": "流程待办栏 —— 纯本地流程执行与证据留存",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "dev": "electron . --no-sandbox",
+    "start:sandbox": "electron .",
+    "setup:electron": "node scripts/ensure-electron.js",
+    "postinstall": "node scripts/ensure-electron.js",
+    "test:ui": "node scripts/run-uitest.js"
+  },
+  "devDependencies": {
+    "electron": "45.3.3"
+  }
+}

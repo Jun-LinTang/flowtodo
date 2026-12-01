@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>流程待办栏</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">流</div>
+          <div class="brand-text">
+            <div class="brand-name">流程待办栏</div>
+            <div class="brand-sub">本地 · 全程留痕</div>
+          </div>
+        </div>
+
+        <nav class="nav" id="nav">
+          <button class="nav-item" data-route="todos">
+            <span class="nav-ico" data-icon="checkSquare"></span>待办
+          </button>
+          <button class="nav-item" data-route="templates">
+            <span class="nav-ico" data-icon="layers"></span>模板库
+          </button>
+          <button class="nav-item" data-route="start">
+            <span class="nav-ico" data-icon="play"></span>开始使用
+          </button>
+          <button class="nav-item" data-route="instances">
+            <span class="nav-ico" data-icon="list"></span>实例列表
+          </button>
+          <button class="nav-item" data-route="worklogs">
+            <span class="nav-ico" data-icon="fileText"></span>工作记录
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <div class="store-box" id="store-box" title="">
+            <div class="store-label">数据目录</div>
+            <div class="store-path" id="store-path"></div>
+          </div>
+          <button class="nav-item subtle" data-route="cleanup">
+            <span class="nav-ico" data-icon="settings"></span>数据与清理
+          </button>
+          <div class="version" id="version"></div>
+        </div>
+      </aside>
+
+      <main class="main" id="main">
+        <div class="view" id="view"></div>
+      </main>
+    </div>
+
+    <div class="toast-root" id="toast-root"></div>
+    <div class="modal-root" id="modal-root"></div>
+
+    <script src="../electron/models.js"></script>
+    <script src="ui.js"></script>
+    <script src="pages/templates.js"></script>
+    <script src="pages/editor.js"></script>
+    <script src="pages/start.js"></script>
+    <script src="pages/instance.js"></script>
+    <script src="pages/verify.js"></script>
+    <script src="pages/instances.js"></script>
+    <script src="pages/todos.js"></script>
+    <script src="pages/worklogs.js"></script>
+    <script src="pages/worklog.js"></script>
+    <script src="pages/cleanup.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

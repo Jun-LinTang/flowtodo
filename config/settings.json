@@ -1,0 +1,11 @@
+{
+  "workspace": "",
+  "dataDir": "data",
+  "dshPath": "",
+  "promptFile": "prompts/extract-template.md",
+  "proposalDir": "data/proposals",
+  "worklogDir": "data/worklogs",
+  "locale": "zh-CN",
+  "autoOpenRecordOverlay": true,
+  "notes": "dshPath 留空表示自动查找 DeepSeek Harness；相对路径都相对于本文件所在项目根目录"
+}

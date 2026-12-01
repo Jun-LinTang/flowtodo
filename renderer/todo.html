@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>待办</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="todo.css" />
+  </head>
+  <body class="todo-body">
+    <div class="td-head" id="td-head">
+      <span class="td-dot"></span>
+      <span class="td-name">待办</span>
+      <span class="td-count" id="td-count"></span>
+      <span class="td-tools">
+        <button class="ov-btn" id="td-expand" title="在主窗口打开">⤢</button>
+        <button class="ov-btn" id="td-close" title="关闭">✕</button>
+      </span>
+    </div>
+    <div class="td-list" id="td-list"></div>
+    <div class="td-foot">
+      <input class="input" id="td-input" placeholder="添加待办，回车" />
+      <button class="btn btn-primary" id="td-add">添加</button>
+    </div>
+
+    <div class="toast-root" id="toast-root"></div>
+    <div class="modal-root" id="modal-root"></div>
+
+    <script src="../electron/models.js"></script>
+    <script src="ui.js"></script>
+    <script src="todo.js"></script>
+  </body>
+</html>
