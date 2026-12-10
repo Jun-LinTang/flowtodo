@@ -178,7 +178,7 @@
       !!$('.error-box') && text().includes('不存在或已删除')
     );
 
-    // 16 待办清单：两周视图
+    // 16 待办清单：未完成全部 + 已完成按周
     const pad2 = (n) => String(n).padStart(2, '0');
     const toYmd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     const nowD = new Date();
@@ -186,11 +186,14 @@
     monD.setDate(monD.getDate() - ((monD.getDay() + 6) % 7));
     const lastMonD = new Date(monD);
     lastMonD.setDate(lastMonD.getDate() - 7);
+    const oldD = new Date(monD);
+    oldD.setDate(oldD.getDate() - 21);
     const satD = new Date(monD);
     satD.setDate(satD.getDate() + 5);
     const ts = (d, h, m) => `${toYmd(d)} ${pad2(h)}:${pad2(m)}:00`;
     const monStr = toYmd(monD);
     const lastMonStr = toYmd(lastMonD);
+    const oldStr = toYmd(oldD);
     const satStr = toYmd(satD);
     const todayStr = toYmd(nowD);
 
@@ -258,39 +261,47 @@
         done: true,
         done_at: ts(nowD, 11, 0),
       },
+      {
+        id: 'td-h',
+        title: '长期未完成',
+        plan_date: oldStr,
+        note: '',
+        created_at: ts(oldD, 9, 0),
+        done: false,
+        done_at: '',
+      },
     ]);
     await App.go('todos');
-    await waitFor(() => $$('.todo-week').length === 2, 8000, '两周视图');
+    await waitFor(() => $('.todo-list.done'), 8000, '待办页');
+    const pendingRows = () => $$('.todo-list:not(.done) .todo-row');
+    const doneRows = () => $$('.todo-list.done .todo-row');
+    const rowTitles = (nodes) =>
+      nodes.map((r) => r.querySelector('.todo-title').textContent.trim());
+
+    const pendingTitles = rowTitles(pendingRows());
     record(
-      '待办：默认显示上周+本周',
-      $$('.todo-week').length === 2,
-      $$('.todo-week-range')
-        .map((e) => e.textContent)
-        .join(' / ')
+      '待办：未完成全部展示',
+      pendingTitles.length === 5 &&
+        pendingTitles.includes('长期未完成') &&
+        pendingTitles.includes('上周未完成') &&
+        pendingTitles.includes('周末事项'),
+      pendingTitles.join('|')
     );
+
+    const doneTitles = rowTitles(doneRows());
     record(
-      '待办：每周任务一个列表',
-      $$('.todo-day-head').length === 0 && $$('.todo-list').length === 3,
-      $$('.todo-list').length + ' 个列表'
+      '待办：已完成默认本周',
+      doneTitles.length === 2 &&
+        doneTitles.includes('本周已完成') &&
+        doneTitles.includes('跨周完成') &&
+        !doneTitles.includes('上周已完成'),
+      doneTitles.join('|')
     );
-    const todoText = text();
-    const doneList = $('.todo-list.done');
     record(
       '待办：已完成独立列表',
-      Boolean(doneList) &&
-        doneList.textContent.includes('本周已完成') &&
-        !$$('.todo-list:not(.done)').some((l) => l.textContent.includes('本周已完成'))
+      doneTitles.includes('本周已完成') && !pendingTitles.includes('本周已完成')
     );
-    record(
-      '待办：跨周完成归本周已完成',
-      Boolean(doneList) && doneList.textContent.includes('跨周完成')
-    );
-    record(
-      '待办：上周未完成保留、上周已完成不显示',
-      todoText.includes('上周未完成') && !todoText.includes('上周已完成')
-    );
-    record('待办：已完成只显示本周完成的', todoText.includes('本周已完成'));
-    const doneRow = $$('.todo-row').find(
+    const doneRow = doneRows().find(
       (r) => r.querySelector('.todo-title').textContent.trim() === '本周已完成'
     );
     const doneTime = doneRow ? doneRow.querySelector('.todo-time').textContent : '';
@@ -300,18 +311,20 @@
       doneTime
     );
 
-    click('[data-act="view-all"]');
-    await waitFor(() => $$('.todo-row').length === 4, 8000, '全部未完成');
+    click('[data-act="prev-weeks"]');
+    await sleep(300);
+    const prevDoneTitles = rowTitles(doneRows());
     record(
-      '待办：全部未完成跨周',
-      $$('.todo-row').length === 4 &&
-        text().includes('上周未完成') &&
-        !text().includes('上周已完成')
+      '待办：周切换只影响已完成',
+      prevDoneTitles.includes('上周已完成') &&
+        !prevDoneTitles.includes('本周已完成') &&
+        pendingRows().length === 5,
+      prevDoneTitles.join('|')
     );
+    click('[data-act="this-weeks"]');
+    await sleep(300);
 
-    click('[data-act="view-weeks"]');
-    await waitFor(() => $$('.todo-week').length === 2, 8000, '回到两周视图');
-    const noteRow = $$('.todo-row').find(
+    const noteRow = pendingRows().find(
       (r) => r.querySelector('.todo-title').textContent.trim() === '本周未完成A'
     );
     noteRow.querySelector('.todo-note').click();
@@ -322,7 +335,7 @@
     const savedNote = (await window.api.todos.list()).find((t) => t.id === 'td-a');
     record('待办：说明可写入', Boolean(savedNote) && savedNote.note === '先联系运维', savedNote && savedNote.note);
 
-    const noteRow2 = $$('.todo-row').find(
+    const noteRow2 = pendingRows().find(
       (r) => r.querySelector('.todo-title').textContent.trim() === '本周未完成A'
     );
     noteRow2.querySelector('.todo-note').click();
@@ -333,12 +346,6 @@
     const cleared = (await window.api.todos.list()).find((t) => t.id === 'td-a');
     record('待办：说明可清空', Boolean(cleared) && cleared.note === '');
 
-    click('[data-act="prev-weeks"]');
-    await sleep(300);
-    record('待办：可往前翻一组', text().includes('两周前') && $$('.todo-week').length === 2);
-
-    click('[data-act="this-weeks"]');
-    await sleep(300);
     setVal('#todo-input', '新增测试');
     click('[data-act="add"]');
     await sleep(500);

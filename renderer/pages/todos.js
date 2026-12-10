@@ -1,4 +1,4 @@
-/* 待办：两周视图（上周 + 本周）与全部未完成 */
+/* 待办：未完成全部展示，已完成按周查看（默认本周） */
 (function () {
   'use strict';
   window.Pages = window.Pages || {};
@@ -46,10 +46,8 @@
 
   window.Pages.todos = async function (root, params, app) {
     let items = await window.api.todos.list();
-    let view = 'weeks';
-    const today = new Date();
-    const thisMonday = mondayOf(today);
-    let anchor = new Date(thisMonday); // 两周窗口的后一周
+    const thisMonday = mondayOf(new Date());
+    let anchor = new Date(thisMonday); // 已完成查看的周，默认本周
 
     function doneInWeek(item, monday) {
       const day = String(item.done_at || '').slice(0, 10);
@@ -64,11 +62,9 @@
       return `${weeks} 周前`;
     }
 
-    function weekPending(monday) {
-      const start = ymd(monday);
-      const end = ymd(addDays(monday, 6));
+    function allPending() {
       return items
-        .filter((i) => !i.done && planDateOf(i) >= start && planDateOf(i) <= end)
+        .filter((i) => !i.done)
         .sort(
           (a, b) =>
             planDateOf(a).localeCompare(planDateOf(b)) || sortByCreated(a, b)
@@ -105,94 +101,23 @@
       </div>`;
     }
 
-    function weekBlock(monday) {
-      const pending = weekPending(monday);
-      const isAnchor = ymd(monday) === ymd(anchor);
-      const done = isAnchor ? weekDone(monday) : [];
-
-      return `
-        <section class="todo-week" data-week="${ymd(monday)}">
-          <div class="todo-week-head">
-            <span class="todo-week-label">${weekLabel(monday)}</span>
-            <span class="todo-week-range">${rangeText(monday)}</span>
-          </div>
-          <div class="todo-list-head">未完成 <span>${pending.length}</span></div>
-          <div class="todo-list">
-            ${
-              pending.length
-                ? pending.map(rowHtml).join('')
-                : '<div class="todo-empty">这一周没有未完成的任务</div>'
-            }
-          </div>
-          ${
-            isAnchor
-              ? `<div class="todo-list-head done">已完成 <span>${done.length}</span></div>
-                 <div class="todo-list done">
-                   ${
-                     done.length
-                       ? done.map(rowHtml).join('')
-                       : '<div class="todo-empty">本周还没有完成的事项</div>'
-                   }
-                 </div>`
-              : ''
-          }
-        </section>`;
-    }
-
-    function allPendingHtml() {
-      const pending = items
-        .filter((i) => !i.done)
-        .sort(
-          (a, b) =>
-            planDateOf(a).localeCompare(planDateOf(b)) || sortByCreated(a, b)
-        );
-      return `
-        <div class="todo-sec">
-          <div class="todo-sec-head">全部未完成 <span>${pending.length}</span></div>
-          ${
-            pending.length
-              ? pending.map(rowHtml).join('')
-              : '<div class="hint" style="padding:6px 2px">没有未完成的事项。</div>'
-          }
-        </div>`;
-    }
-
-    function counts() {
-      if (view === 'all') {
-        return { pending: items.filter((i) => !i.done).length, done: 0 };
-      }
-      const start = ymd(addDays(anchor, -7));
-      const end = ymd(addDays(anchor, 6));
-      const pending = items.filter(
-        (i) => !i.done && planDateOf(i) >= start && planDateOf(i) <= end
-      ).length;
-      const done = items.filter((i) => i.done && doneInWeek(i, anchor)).length;
-      return { pending, done };
-    }
-
     function html() {
-      const c = counts();
+      const pending = allPending();
+      const done = weekDone(anchor);
       const atNow = anchor.getTime() >= thisMonday.getTime();
+      const doneLabel = atNow ? '本周完成' : `${weekLabel(anchor)}完成`;
+
       return `
       <div class="page" style="max-width:920px">
         <div class="page-head">
           <div class="page-head-left">
             <div class="eyebrow">事务清单</div>
             <div class="page-title">待办</div>
-            <div class="page-sub">${
-              view === 'weeks'
-                ? `两周内未完成 ${c.pending} · 本周完成 ${c.done}`
-                : `全部未完成 ${c.pending}`
-            }</div>
+            <div class="page-sub">${pending.length} 项未完成 · ${doneLabel} ${done.length}</div>
           </div>
           <div class="head-actions">
             <button class="btn" data-act="window">${UI.icon('popup', 14)}打开悬浮窗</button>
           </div>
-        </div>
-
-        <div class="todo-tabs">
-          <button class="todo-tab ${view === 'weeks' ? 'on' : ''}" data-act="view-weeks">两周</button>
-          <button class="todo-tab ${view === 'all' ? 'on' : ''}" data-act="view-all">全部未完成</button>
         </div>
 
         <div class="row mb-12">
@@ -200,19 +125,39 @@
           <button class="btn btn-primary" data-act="add">添加</button>
         </div>
 
-        ${
-          view === 'weeks'
-            ? `
-          <div class="todo-nav">
-            <button class="btn btn-sm" data-act="prev-weeks">‹ 上一组</button>
-            <span class="todo-range">${rangeText(addDays(anchor, -7))}</span>
-            <button class="btn btn-sm" data-act="next-weeks" ${atNow ? 'disabled' : ''}>下一组 ›</button>
-            <button class="btn btn-sm" data-act="this-weeks" ${atNow ? 'disabled' : ''}>最近两周</button>
+        <div class="todo-sec">
+          <div class="todo-list-head">未完成 <span>${pending.length}</span></div>
+          <div class="todo-list">
+            ${
+              pending.length
+                ? pending.map(rowHtml).join('')
+                : '<div class="todo-empty">没有未完成的事项</div>'
+            }
           </div>
-          ${weekBlock(addDays(anchor, -7))}
-          ${weekBlock(anchor)}`
-            : allPendingHtml()
-        }
+        </div>
+
+        <div class="todo-sec" style="margin-top:26px">
+          <div class="todo-list-head done">
+            已完成 <span>${done.length}</span>
+            <span class="todo-range" style="margin-left:auto">${rangeText(anchor)}${
+        atNow ? ' · 本周' : ''
+      }</span>
+          </div>
+          <div class="todo-nav">
+            <button class="btn btn-sm" data-act="prev-weeks">‹ 上一周</button>
+            <button class="btn btn-sm" data-act="next-weeks" ${atNow ? 'disabled' : ''}>下一周 ›</button>
+            <button class="btn btn-sm" data-act="this-weeks" ${atNow ? 'disabled' : ''}>本周</button>
+          </div>
+          <div class="todo-list done">
+            ${
+              done.length
+                ? done.map(rowHtml).join('')
+                : `<div class="todo-empty">${
+                    atNow ? '本周还没有完成的事项' : '这一周没有完成的事项'
+                  }</div>`
+            }
+          </div>
+        </div>
       </div>`;
     }
 
@@ -242,9 +187,6 @@
         done_at: '',
       });
       await save();
-      // 新增后回到最近两周，确保刚加的待办可见
-      anchor = new Date(thisMonday);
-      view = 'weeks';
       render(true);
     }
 
@@ -352,16 +294,6 @@
       const act = el.dataset.act;
       const id = el.dataset.id;
 
-      if (act === 'view-weeks') {
-        view = 'weeks';
-        render();
-        return;
-      }
-      if (act === 'view-all') {
-        view = 'all';
-        render();
-        return;
-      }
       if (act === 'prev-weeks') {
         anchor = addDays(anchor, -7);
         render();
