@@ -21,9 +21,90 @@
 
     const vm = FTModels;
 
+    let overlayOpen = await window.api.overlay.status(params.id);
+
+    let paths = await window.api.instances.paths(params.id);
+    const refreshPaths = async () => {
+      paths = await window.api.instances.paths(inst.id);
+    };
+
     function shotPath(file) {
-      const abs = window.FT.root + '\\' + inst.id + '\\' + String(file).replace(/\//g, '\\');
-      return { abs, url: UI.fileUrl(abs) };
+      const abs = (paths.shots || {})[file] || '';
+      return { abs, url: abs ? UI.fileUrl(abs) : '' };
+    }
+
+    function allShots() {
+      const list = [];
+      inst.steps.forEach((step, i) => {
+        (step.shots || []).forEach((sh) => list.push({ step, i, sh }));
+      });
+      return list;
+    }
+
+    function openPreview(file) {
+      const list = allShots();
+      if (!list.length) return;
+      let index = list.findIndex((x) => x.sh.file === file);
+      if (index < 0) index = 0;
+
+      let modal = null;
+      const onKey = (e) => {
+        if (e.key === 'ArrowLeft' && index > 0) {
+          index -= 1;
+          paint();
+        } else if (e.key === 'ArrowRight' && index < list.length - 1) {
+          index += 1;
+          paint();
+        }
+      };
+      const paint = () => {
+        const item = list[index];
+        const p = shotPath(item.sh.file);
+        modal.body.innerHTML = `
+          <div class="lightbox">
+            <div class="lightbox-stage">
+              ${p.url ? `<img src="${p.url}" alt="截图" />` : '<div class="hint">图片文件不存在</div>'}
+            </div>
+            <div class="lightbox-meta">
+              <div class="lightbox-step">${item.i + 1}. ${UI.esc(item.step.title)}</div>
+              <div class="lightbox-time mono">${UI.esc(item.sh.at || '未知时间')} · ${UI.esc(
+          item.sh.file
+        )}</div>
+            </div>
+            <div class="lightbox-nav">
+              <button class="btn btn-sm" data-nav="-1" ${
+                index === 0 ? 'disabled' : ''
+              }>上一张</button>
+              <span class="hint">${index + 1} / ${list.length}</span>
+              <button class="btn btn-sm" data-nav="1" ${
+                index === list.length - 1 ? 'disabled' : ''
+              }>下一张</button>
+            </div>
+          </div>`;
+        modal.body.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            index += Number(btn.dataset.nav);
+            index = Math.max(0, Math.min(list.length - 1, index));
+            paint();
+          });
+        });
+      };
+
+      modal = UI.modal({
+        title: '截图预览',
+        body: '',
+        actions: [
+          {
+            label: '在文件夹中打开',
+            onClick: () => UI.openPath(shotPath(list[index].sh.file).abs),
+          },
+          { label: '关闭', kind: 'btn-primary', onClick: () => modal.close() },
+        ],
+        onClose: () => document.removeEventListener('keydown', onKey),
+      });
+      modal.root.style.width = 'min(1080px, 94vw)';
+      document.addEventListener('keydown', onKey);
+      paint();
     }
 
     function actionsHtml() {
@@ -44,7 +125,9 @@
         parts.push(`<button class="btn" data-act="finish">重新打开验收</button>`);
       }
       parts.push(`<button class="btn" data-act="report">${UI.icon('download', 14)}导出报告</button>`);
-      parts.push(`<button class="btn" data-act="overlay">${UI.icon('popup', 14)}悬浮窗</button>`);
+      parts.push(`<button class="btn${overlayOpen ? ' btn-primary' : ''}" data-act="overlay">${UI.icon('popup', 14)}${
+        overlayOpen ? '聚焦悬浮窗' : '悬浮窗'
+      }</button>`);
       parts.push(`<button class="btn btn-icon" data-act="dir" title="打开证据目录">${UI.icon('folder', 15)}</button>`);
       return parts.join('');
     }
@@ -69,6 +152,24 @@
       if (step.note) meta.push(`<span>备注：${UI.esc(step.note)}</span>`);
       if (step.skipped) meta.push(`<span class="warn">已跳过：${UI.esc(step.skip_reason)}</span>`);
 
+      const shotHtml = (step.shots || []).length
+        ? `<div class="step-shots">${step.shots
+            .map((sh) => {
+              const p = shotPath(sh.file);
+              return `<button class="shot-thumb" data-act="preview-shot" data-file="${UI.esc(
+                sh.file
+              )}" title="${UI.esc((sh.at || '') + ' ' + sh.file)}">
+                ${
+                  p.url
+                    ? `<img src="${p.url}" alt="截图" />`
+                    : '<span class="shot-broken">图片缺失</span>'
+                }
+                <span class="shot-time">${UI.esc(String(sh.at || '').slice(5, 19))}</span>
+              </button>`;
+            })
+            .join('')}</div>`
+        : '';
+
       const tools = [];
       if (!readonly) {
         if (vm.isDone(step)) {
@@ -91,6 +192,7 @@
           <div class="step-title">${i + 1}. ${UI.esc(step.title)}</div>
           ${step.definition ? `<div class="step-def">${UI.esc(step.definition)}</div>` : ''}
           ${meta.length ? `<div class="step-meta">${meta.join('<i class="sep"></i>')}</div>` : ''}
+          ${shotHtml}
         </div>
         ${tools.length ? `<div class="step-actions">${tools.join('')}</div>` : ''}
       </div>`;
@@ -196,11 +298,11 @@
                 ? `<div class="shots">${recent
                     .map(({ sh, step }) => {
                       const p = shotPath(sh.file);
-                      return `<div class="shot" data-act="open-shot" data-path="${UI.esc(
-                        p.abs
-                      )}" title="${UI.esc(sh.file)}">
+                      return `<div class="shot" data-act="preview-shot" data-file="${UI.esc(
+                        sh.file
+                      )}" title="${UI.esc((sh.at || '') + ' ' + sh.file)}">
                         <img src="${p.url}" alt="截图" />
-                        <span class="shot-cap">${UI.esc(String(sh.file).split('/').pop())}</span>
+                        <span class="shot-cap">${UI.esc(String(sh.at || '').slice(5, 19))}</span>
                       </div>`;
                     })
                     .join('')}</div>`
@@ -323,6 +425,7 @@
 
         const updated = await window.api.instances.check(inst.id, i);
         inst = updated;
+        await refreshPaths();
         const st = inst.steps[i];
         const time = (st.checked_at || '').slice(11);
         if (st.shots && st.shots.length) UI.toast(`已记录 ${time} · 截图已保存`);
@@ -388,6 +491,7 @@
       const res = await window.api.instances.manualShot(inst.id, i);
       if (res.canceled) return;
       inst = res.inst;
+      await refreshPaths();
       UI.toast('已补图');
       repaint();
     }
@@ -616,7 +720,7 @@
     }
 
     function instanceDirPath() {
-      return window.FT.root + '\\' + inst.id;
+      return paths.dir;
     }
 
     function openDir() {
@@ -634,10 +738,22 @@
       const fresh = await window.api.instances.get(inst.id);
       if (!fresh) return;
       inst = fresh;
+      await refreshPaths();
+      repaint();
+    };
+
+    app.overlayChanged = (payload) => {
+      if (!payload || payload.id !== inst.id) return;
+      overlayOpen = Boolean(payload.open);
       repaint();
     };
 
     root.onclick = async (e) => {
+      const preview = e.target.closest('[data-act="preview-shot"]');
+      if (preview) {
+        openPreview(preview.dataset.file);
+        return;
+      }
       const openShot = e.target.closest('[data-act="open-shot"]');
       if (openShot) {
         UI.openPath(openShot.dataset.path);
@@ -664,8 +780,11 @@
         if (act === 'accept') return await accept();
         if (act === 'report') return await exportReport();
         if (act === 'overlay') {
+          const isOpen = await window.api.overlay.status(inst.id);
           await window.api.overlay.open(inst.id);
-          UI.toast('悬浮窗已打开，可拖到屏幕角落');
+          overlayOpen = true;
+          repaint();
+          UI.toast(isOpen ? '已聚焦悬浮窗' : '悬浮窗已打开，可拖到屏幕角落');
           return;
         }
         if (act === 'dir') return openDir();

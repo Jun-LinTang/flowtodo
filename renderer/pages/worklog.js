@@ -134,7 +134,13 @@
     }
 
     async function reload() {
-      worklog = await window.api.worklogs.get(id);
+      const fresh = await window.api.worklogs.get(id);
+      if (!fresh) {
+        root.innerHTML = '<div class="error-box">工作记录不存在或已删除。</div>';
+        app.worklogChanged = null;
+        return;
+      }
+      worklog = fresh;
       proposal = await window.api.proposals.get(id);
       render();
     }
@@ -142,6 +148,10 @@
     async function addEntry(text) {
       const value = String(text || '').trim();
       if (!value) return;
+      if (!worklog) {
+        UI.toast('工作记录已删除，无法继续记录', 'err');
+        return;
+      }
       worklog.entries = worklog.entries || [];
       worklog.entries.push({ at: FTModels.nowIso(), text: value, note: '', shots: [] });
       await window.api.worklogs.save(worklog);

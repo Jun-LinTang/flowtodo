@@ -22,7 +22,7 @@
       const content = items.reduce((sum, el) => sum + el.offsetHeight, 0);
       const listHeight = Math.max(40, Math.min(content, 330));
       const total = head + sub + listHeight + foot + 4;
-      window.api.overlay.fit(total);
+      window.api.overlay.fit(id, total);
     });
   }
 
@@ -206,7 +206,7 @@
   }
 
   document.getElementById('ov-close').addEventListener('click', () => {
-    window.api.overlay.close();
+    window.api.overlay.close(id);
   });
   document.getElementById('ov-expand').addEventListener('click', () => {
     window.api.overlay.focusMain({ route: 'instance', id });
@@ -240,6 +240,11 @@
     if (changed !== id) return;
     inst = await window.api.instances.get(id);
     render();
+  });
+
+  window.api.onCaptureState((waiting) => {
+    const el = document.getElementById('ov-busy');
+    if (el) el.hidden = !waiting;
   });
 
   reload();

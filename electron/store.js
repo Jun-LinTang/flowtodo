@@ -213,6 +213,35 @@ class Store {
     this.writeJson(this.todosFile(), { items: Array.isArray(items) ? items : [] });
   }
 
+  /* ---- 界面状态（窗口位置等） ---- */
+  uiStateFile() {
+    return path.join(this.root, 'ui-state.json');
+  }
+
+  uiState() {
+    return this.readJson(this.uiStateFile()) || {};
+  }
+
+  saveUiState(state) {
+    this.writeJson(this.uiStateFile(), state);
+  }
+
+  overlayBounds(id) {
+    return (this.uiState().overlays || {})[id] || null;
+  }
+
+  saveOverlayBounds(id, bounds) {
+    const state = this.uiState();
+    state.overlays = state.overlays || {};
+    state.overlays[id] = {
+      x: Math.round(bounds.x),
+      y: Math.round(bounds.y),
+      width: Math.round(bounds.width),
+      height: Math.round(bounds.height),
+    };
+    this.saveUiState(state);
+  }
+
   /* ---- 工作记录 ---- */
   worklogDir(id) {
     return path.join(this.worklogsDir, id);

@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   instances: {
     list: () => invoke('instances:list'),
     get: (id) => invoke('instances:get', id),
+    paths: (id) => invoke('instances:paths', id),
     save: (inst) => invoke('instances:save', inst),
     create: (payload) => invoke('instances:create', payload),
     check: (id, index) => invoke('instances:check', { id, index }),
@@ -42,9 +43,11 @@ contextBridge.exposeInMainWorld('api', {
 
   overlay: {
     open: (id, options) => invoke('overlay:open', Object.assign({ id }, options || {})),
-    close: () => invoke('overlay:close'),
-    status: () => invoke('overlay:status'),
-    fit: (height) => invoke('overlay:fit', height),
+    close: (id) => invoke('overlay:close', id),
+    status: (id) => invoke('overlay:status', id),
+    states: () => invoke('overlay:states'),
+    fit: (id, height) => invoke('overlay:fit', { id, height }),
+    bounds: (id) => invoke('overlay:bounds', id),
     focusMain: (payload) => invoke('overlay:focus-main', payload),
   },
 
@@ -96,6 +99,12 @@ contextBridge.exposeInMainWorld('api', {
 
   onInstanceChanged: (callback) => {
     ipcRenderer.on('instance:changed', (_event, id) => callback(id));
+  },
+  onOverlayChanged: (callback) => {
+    ipcRenderer.on('overlay:changed', (_event, payload) => callback(payload));
+  },
+  onCaptureState: (callback) => {
+    ipcRenderer.on('overlay:capture-state', (_event, waiting) => callback(waiting));
   },
   onNavigate: (callback) => {
     ipcRenderer.on('navigate', (_event, payload) => callback(payload));

@@ -985,6 +985,140 @@ a {
   color: #b42318;
 }
 
+/* 待办：两周视图 */
+.todo-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.todo-tab {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.todo-tab:hover {
+  border-color: #c6d7fb;
+}
+.todo-tab.on {
+  background: #eef4ff;
+  border-color: #bcd0f7;
+  color: var(--primary);
+  font-weight: 600;
+}
+.todo-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 2px 0 14px;
+}
+.todo-range {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.todo-week {
+  margin-bottom: 22px;
+}
+.todo-week-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 2px 8px;
+}
+.todo-week-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.todo-week-range {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+.todo-list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 2px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.todo-list-head span {
+  color: var(--faint);
+  font-weight: 600;
+}
+.todo-list-head.done {
+  margin-top: 16px;
+}
+.todo-list {
+  margin-bottom: 4px;
+}
+.todo-list.done .todo-title {
+  color: #98a2b3;
+}
+.todo-empty {
+  padding: 4px 4px 8px;
+  font-size: 11.5px;
+  color: var(--faint);
+}
+.todo-main {
+  flex: 1;
+  min-width: 0;
+}
+.todo-note {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--faint);
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+.todo-note.has {
+  color: var(--muted);
+}
+.todo-note:hover {
+  color: var(--primary);
+}
+.todo-note-input {
+  width: 100%;
+  height: 26px;
+  margin-top: 3px;
+  padding: 0 8px;
+  border: 1px solid #bcd0f7;
+  border-radius: 7px;
+  font-size: 12px;
+  outline: none;
+}
+.todo-date {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f4f6fa;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.todo-date:hover {
+  border-color: #bcd0f7;
+  color: var(--primary);
+}
+.todo-time {
+  max-width: 230px;
+  text-align: right;
+  line-height: 1.45;
+  white-space: normal;
+}
+.todo-row.is-done .todo-main {
+  opacity: 0.72;
+}
+
 /* 工作记录条目 */
 .wl-list {
   display: flex;
@@ -1462,6 +1596,88 @@ a {
   color: #fff;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.62));
   font-family: var(--mono);
+}
+
+/* 步骤级截图 + 大图预览 */
+.step-shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.shot-thumb {
+  position: relative;
+  width: 132px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f2f4f7;
+  cursor: pointer;
+}
+.shot-thumb:hover {
+  border-color: #9dbcf7;
+}
+.shot-thumb img {
+  width: 100%;
+  height: 78px;
+  object-fit: cover;
+  display: block;
+}
+.shot-broken {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 78px;
+  font-size: 11px;
+  color: #98a2b3;
+}
+.shot-time {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 6px;
+  font-size: 10px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.65));
+  font-family: var(--mono);
+}
+.lightbox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lightbox-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  background: #0f172a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.lightbox-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+}
+.lightbox-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lightbox-step {
+  font-weight: 600;
+}
+.lightbox-time {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.lightbox-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* 暂停 / 阻塞卡 */

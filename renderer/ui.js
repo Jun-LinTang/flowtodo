@@ -179,6 +179,10 @@
       control = `<textarea class="textarea" id="${id}" name="${f.name}" rows="${
         f.rows || 3
       }" placeholder="${esc(f.placeholder || '')}">${esc(f.value || '')}</textarea>`;
+    } else if (f.type === 'date') {
+      control = `<input class="input" id="${id}" name="${f.name}" type="date" value="${esc(
+        f.value || ''
+      )}" />`;
     } else if (f.type === 'select') {
       control = `<select class="select" id="${id}" name="${f.name}">${(f.options || [])
         .map(

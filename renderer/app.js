@@ -40,6 +40,9 @@
       window.api.onInstanceChanged((id) => {
         if (typeof this.instanceChanged === 'function') this.instanceChanged(id);
       });
+      window.api.onOverlayChanged((payload) => {
+        if (typeof this.overlayChanged === 'function') this.overlayChanged(payload);
+      });
       window.api.onWorklogChanged((id) => {
         if (typeof this.worklogChanged === 'function') this.worklogChanged(id);
       });
@@ -77,6 +80,7 @@
       root.onchange = null;
       root.onkeydown = null;
       this.instanceChanged = null;
+      this.overlayChanged = null;
       this.worklogChanged = null;
       this.todosChanged = null;
 

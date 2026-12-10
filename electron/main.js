@@ -20,7 +20,7 @@ app.setPath(
 );
 
 let mainWindow = null;
-let overlayWindow = null;
+const overlayWindows = new Map();
 let recordWindow = null;
 let todoWindow = null;
 let overlayWindowProtectionDisabled = false;
@@ -66,9 +66,61 @@ function broadcastInstance(id) {
   });
 }
 
-/** 截图前把悬浮窗和记录窗都藏起来，避免把待办栏本身截进去 */
+/** 待办统一补全 plan_date / note，旧数据缺字段时回退创建日期与空说明 */
+function normalizeTodos(items) {
+  const list = Array.isArray(items) ? items : [];
+  const today = models.nowIso().slice(0, 10);
+  return list.map((item) => {
+    const todo = Object.assign({}, item);
+    todo.plan_date = String(
+      todo.plan_date || String(todo.created_at || '').slice(0, 10) || today
+    );
+    todo.note = typeof todo.note === 'string' ? todo.note : '';
+    return todo;
+  });
+}
+
+function sendOverlayChanged(id, open) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('overlay:changed', { id, open });
+  }
+}
+
+function broadcastCaptureState(waiting) {
+  overlayWindows.forEach((win) => {
+    if (win && !win.isDestroyed()) win.webContents.send('overlay:capture-state', waiting);
+  });
+}
+
+let captureBusyCount = 0;
+function setCaptureBusy(delta) {
+  captureBusyCount = Math.max(0, captureBusyCount + delta);
+  broadcastCaptureState(captureBusyCount > 0);
+}
+
+/** 截图统一排队执行，避免多个悬浮窗同时抓屏互相遮挡 */
+let captureQueue = Promise.resolve();
+function queueCapture(fn) {
+  const run = captureQueue.then(fn, fn);
+  captureQueue = run.catch(() => {});
+  return run;
+}
+
+function clampToWorkArea(bounds) {
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(Math.max(220, bounds.width), area.width);
+  const height = Math.min(Math.max(220, bounds.height), area.height);
+  return {
+    width,
+    height,
+    x: Math.min(Math.max(bounds.x, area.x), area.x + area.width - width),
+    y: Math.min(Math.max(bounds.y, area.y), area.y + area.height - height),
+  };
+}
+
+/** 截图前把所有悬浮窗和记录窗都藏起来，避免把待办栏本身截进去 */
 async function withOverlayHidden(fn) {
-  const windows = [overlayWindow, recordWindow, todoWindow].filter(
+  const windows = [...overlayWindows.values(), recordWindow, todoWindow].filter(
     (win) => win && !win.isDestroyed() && win.isVisible()
   );
   if (windows.length) {
@@ -233,20 +285,27 @@ function createTodoWindow() {
 }
 
 function createOverlay(instanceId) {
-  if (overlayWindow && !overlayWindow.isDestroyed()) {
-    overlayWindow.showInactive();
-    overlayWindow.webContents.send('overlay:set-instance', instanceId);
-    return overlayWindow;
+  const existing = overlayWindows.get(instanceId);
+  if (existing && !existing.isDestroyed()) {
+    if (existing.isMinimized()) existing.restore();
+    existing.show();
+    existing.focus();
+    sendOverlayChanged(instanceId, true);
+    return existing;
   }
 
   const area = screen.getPrimaryDisplay().workArea;
-  const width = 344;
-  const height = 440;
-  overlayWindow = new BrowserWindow({
-    width,
-    height,
-    x: area.x + area.width - width - 24,
-    y: area.y + 24,
+  const saved = store.overlayBounds(instanceId);
+  const offset = (overlayWindows.size % 6) * 28;
+  const bounds = clampToWorkArea({
+    width: (saved && saved.width) || 344,
+    height: (saved && saved.height) || 440,
+    x: saved ? saved.x : area.x + area.width - 344 - 24 - offset,
+    y: saved ? saved.y : area.y + 24 + offset,
+  });
+
+  const win = new BrowserWindow({
+    ...bounds,
     frame: false,
     alwaysOnTop: true,
     resizable: true,
@@ -262,23 +321,44 @@ function createOverlay(instanceId) {
       nodeIntegration: false,
     },
   });
-  overlayWindow.setAlwaysOnTop(true, 'floating');
+  overlayWindows.set(instanceId, win);
+
+  win.setAlwaysOnTop(true, 'floating');
   // Windows 10 2004+ 下让悬浮窗尽量不被屏幕捕获
   if (!overlayWindowProtectionDisabled) {
     try {
-      overlayWindow.setContentProtection(true);
+      win.setContentProtection(true);
     } catch {
       /* ignore */
     }
   }
-  overlayWindow.loadFile(path.join(__dirname, '..', 'renderer', 'overlay.html'), {
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'overlay.html'), {
     query: { id: instanceId },
   });
-  overlayWindow.once('ready-to-show', () => overlayWindow.showInactive());
-  overlayWindow.on('closed', () => {
-    overlayWindow = null;
+  win.once('ready-to-show', () => {
+    win.showInactive();
+    store.saveOverlayBounds(instanceId, win.getBounds());
+    sendOverlayChanged(instanceId, true);
   });
-  return overlayWindow;
+
+  let saveTimer = null;
+  const rememberBounds = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      if (!win.isDestroyed()) store.saveOverlayBounds(instanceId, win.getBounds());
+    }, 400);
+  };
+  win.on('move', rememberBounds);
+  win.on('resize', rememberBounds);
+  win.on('close', () => {
+    clearTimeout(saveTimer);
+    if (!win.isDestroyed()) store.saveOverlayBounds(instanceId, win.getBounds());
+  });
+  win.on('closed', () => {
+    overlayWindows.delete(instanceId);
+    sendOverlayChanged(instanceId, false);
+  });
+  return win;
 }
 
 function createWindow() {
@@ -353,6 +433,20 @@ function registerIpc() {
 
   ipcMain.handle('instances:list', () => store.instances());
   ipcMain.handle('instances:get', (_e, id) => store.instance(id));
+
+  // 截图路径统一由主进程计算，渲染层不再自己拼目录
+  ipcMain.handle('instances:paths', (_e, id) => {
+    const inst = store.instance(id);
+    if (!inst) throw new Error('实例不存在');
+    const dir = store.instanceDir(id);
+    const shots = {};
+    for (const step of inst.steps || []) {
+      for (const sh of step.shots || []) {
+        shots[sh.file] = path.join(dir, String(sh.file).replace(/\//g, path.sep));
+      }
+    }
+    return { dir, shots };
+  });
   ipcMain.handle('instances:save', (_e, inst) => {
     models.touch(inst);
     store.saveInstance(inst);
@@ -396,7 +490,8 @@ function registerIpc() {
     if (inst.screenshot_enabled) {
       const target = store.newShotPath(id, step.id);
       try {
-        await withOverlayHidden(() => capture.capturePrimary(target));
+        setCaptureBusy(1);
+        await queueCapture(() => withOverlayHidden(() => capture.capturePrimary(target)));
         shotFile = `shots/${path.basename(target)}`;
         step.shots = step.shots || [];
         step.shots.push({ file: shotFile, at: models.nowIso(), manual: false });
@@ -408,6 +503,8 @@ function registerIpc() {
         } catch {
           /* ignore */
         }
+      } finally {
+        setCaptureBusy(-1);
       }
     }
 
@@ -479,35 +576,43 @@ function registerIpc() {
     return inst;
   });
 
-  /* ---- 悬浮小窗 ---- */
+  /* ---- 悬浮小窗（按实例多开） ---- */
   ipcMain.handle('overlay:open', (_e, payload) => {
-    const id = typeof payload === 'string' ? payload : (payload && payload.id);
+    const id = typeof payload === 'string' ? payload : payload && payload.id;
     if (!id) throw new Error('缺少实例 ID');
     createOverlay(id);
     if (payload && payload.minimizeMain && mainWindow) mainWindow.minimize();
     return true;
   });
 
-  ipcMain.handle('overlay:close', () => {
-    if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.close();
+  ipcMain.handle('overlay:close', (_e, id) => {
+    const win = id ? overlayWindows.get(id) : null;
+    if (win && !win.isDestroyed()) win.close();
     return true;
   });
 
-  ipcMain.handle('overlay:status', () =>
-    Boolean(overlayWindow && !overlayWindow.isDestroyed() && overlayWindow.isVisible())
-  );
+  ipcMain.handle('overlay:status', (_e, id) => {
+    const win = id ? overlayWindows.get(id) : null;
+    return Boolean(win && !win.isDestroyed() && win.isVisible());
+  });
 
-  ipcMain.handle('overlay:fit', (_e, height) => {
-    if (!overlayWindow || overlayWindow.isDestroyed()) return false;
-    const bounds = overlayWindow.getBounds();
-    const target = Math.max(220, Math.min(640, Math.round(Number(height) || 420)));
-    overlayWindow.setBounds({
-      x: bounds.x,
-      y: bounds.y,
-      width: bounds.width,
-      height: target,
-    });
+  ipcMain.handle('overlay:states', () => Array.from(overlayWindows.keys()));
+
+  ipcMain.handle('overlay:fit', (_e, payload) => {
+    const id = payload && payload.id;
+    const win = id ? overlayWindows.get(id) : null;
+    if (!win || win.isDestroyed()) return false;
+    const bounds = win.getBounds();
+    const target = Math.max(220, Math.min(640, Math.round(Number(payload.height) || 420)));
+    win.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: target });
+    store.saveOverlayBounds(id, win.getBounds());
     return true;
+  });
+
+  ipcMain.handle('overlay:bounds', (_e, id) => {
+    const win = id ? overlayWindows.get(id) : null;
+    if (win && !win.isDestroyed()) return win.getBounds();
+    return store.overlayBounds(id);
   });
 
   ipcMain.handle('overlay:focus-main', (_e, payload) => {
@@ -636,9 +741,9 @@ function registerIpc() {
   });
 
   /* ---- 待办 ---- */
-  ipcMain.handle('todos:list', () => store.todos());
+  ipcMain.handle('todos:list', () => normalizeTodos(store.todos()));
   ipcMain.handle('todos:save', (_e, items) => {
-    store.saveTodos(items);
+    store.saveTodos(normalizeTodos(items));
     broadcastTodos();
     return true;
   });

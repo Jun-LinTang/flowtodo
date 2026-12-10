@@ -168,29 +168,185 @@
     await sleep(300);
     record('记录悬浮窗可关闭', (await window.api.worklogs.overlayStatus()) === false);
 
-    // 16 待办清单
-    await window.api.todos.save([
-      { id: 'td-a', title: '写周报', created_at: '2026-11-25 09:00:00', done: false, done_at: '' },
-      { id: 'td-b', title: '回滚测试环境', created_at: '2026-11-25 09:05:00', done: false, done_at: '' },
-      { id: 'td-c', title: '修登录 bug', created_at: '2026-11-25 08:00:00', done: true, done_at: '2026-11-25 10:05:00' },
-      { id: 'td-d', title: '发版', created_at: '2026-11-25 08:10:00', done: true, done_at: '2026-11-25 10:20:00' },
-    ]);
-    await App.go('todos');
-    await waitFor(() => $$('.todo-row').length === 4, 8000, '待办页');
-    const todoTitles = $$('.todo-title').map((el) => el.textContent.trim());
+    const wl2 = await window.api.worklogs.create({ name: '删除测试记录' });
+    await App.go('worklog', { id: wl2.id });
+    await waitFor(() => text().includes('删除测试记录'), 8000, '记录详情');
+    await window.api.worklogs.remove(wl2.id);
+    await waitFor(() => $('.error-box'), 5000, '删除后提示');
     record(
-      '待办：未完成在上、已完成在下',
-      todoTitles.join('|') === '写周报|回滚测试环境|修登录 bug|发版',
-      todoTitles.join('|')
+      '工作记录删除后不崩溃',
+      !!$('.error-box') && text().includes('不存在或已删除')
     );
 
-    $$('.todo-check')[0].click();
-    await waitFor(() => $$('.todo-title.done').length === 3, 8000, '勾选完成');
-    const todoTitles2 = $$('.todo-title').map((el) => el.textContent.trim());
+    // 16 待办清单：两周视图
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const toYmd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const nowD = new Date();
+    const monD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+    monD.setDate(monD.getDate() - ((monD.getDay() + 6) % 7));
+    const lastMonD = new Date(monD);
+    lastMonD.setDate(lastMonD.getDate() - 7);
+    const satD = new Date(monD);
+    satD.setDate(satD.getDate() + 5);
+    const ts = (d, h, m) => `${toYmd(d)} ${pad2(h)}:${pad2(m)}:00`;
+    const monStr = toYmd(monD);
+    const lastMonStr = toYmd(lastMonD);
+    const satStr = toYmd(satD);
+    const todayStr = toYmd(nowD);
+
+    await window.api.todos.save([
+      {
+        id: 'td-a',
+        title: '本周未完成A',
+        plan_date: monStr,
+        note: '',
+        created_at: ts(monD, 9, 0),
+        done: false,
+        done_at: '',
+      },
+      {
+        id: 'td-b',
+        title: '本周未完成B',
+        plan_date: monStr,
+        note: '',
+        created_at: ts(monD, 9, 5),
+        done: false,
+        done_at: '',
+      },
+      {
+        id: 'td-c',
+        title: '本周已完成',
+        plan_date: monStr,
+        note: '',
+        created_at: ts(monD, 8, 0),
+        done: true,
+        done_at: ts(nowD, 10, 0),
+      },
+      {
+        id: 'td-d',
+        title: '上周未完成',
+        plan_date: lastMonStr,
+        note: '',
+        created_at: ts(lastMonD, 8, 10),
+        done: false,
+        done_at: '',
+      },
+      {
+        id: 'td-e',
+        title: '上周已完成',
+        plan_date: lastMonStr,
+        note: '',
+        created_at: ts(lastMonD, 8, 20),
+        done: true,
+        done_at: ts(lastMonD, 18, 0),
+      },
+      {
+        id: 'td-f',
+        title: '周末事项',
+        plan_date: satStr,
+        note: '',
+        created_at: ts(monD, 9, 10),
+        done: false,
+        done_at: '',
+      },
+      {
+        id: 'td-g',
+        title: '跨周完成',
+        plan_date: lastMonStr,
+        note: '',
+        created_at: ts(lastMonD, 8, 30),
+        done: true,
+        done_at: ts(nowD, 11, 0),
+      },
+    ]);
+    await App.go('todos');
+    await waitFor(() => $$('.todo-week').length === 2, 8000, '两周视图');
     record(
-      '待办：新勾选的排在已完成最下面',
-      todoTitles2.join('|') === '回滚测试环境|修登录 bug|发版|写周报',
-      todoTitles2.join('|')
+      '待办：默认显示上周+本周',
+      $$('.todo-week').length === 2,
+      $$('.todo-week-range')
+        .map((e) => e.textContent)
+        .join(' / ')
+    );
+    record(
+      '待办：每周任务一个列表',
+      $$('.todo-day-head').length === 0 && $$('.todo-list').length === 3,
+      $$('.todo-list').length + ' 个列表'
+    );
+    const todoText = text();
+    const doneList = $('.todo-list.done');
+    record(
+      '待办：已完成独立列表',
+      Boolean(doneList) &&
+        doneList.textContent.includes('本周已完成') &&
+        !$$('.todo-list:not(.done)').some((l) => l.textContent.includes('本周已完成'))
+    );
+    record(
+      '待办：跨周完成归本周已完成',
+      Boolean(doneList) && doneList.textContent.includes('跨周完成')
+    );
+    record(
+      '待办：上周未完成保留、上周已完成不显示',
+      todoText.includes('上周未完成') && !todoText.includes('上周已完成')
+    );
+    record('待办：已完成只显示本周完成的', todoText.includes('本周已完成'));
+    const doneRow = $$('.todo-row').find(
+      (r) => r.querySelector('.todo-title').textContent.trim() === '本周已完成'
+    );
+    const doneTime = doneRow ? doneRow.querySelector('.todo-time').textContent : '';
+    record(
+      '待办：已完成显示创建+完成时间',
+      /创建/.test(doneTime) && /完成/.test(doneTime),
+      doneTime
+    );
+
+    click('[data-act="view-all"]');
+    await waitFor(() => $$('.todo-row').length === 4, 8000, '全部未完成');
+    record(
+      '待办：全部未完成跨周',
+      $$('.todo-row').length === 4 &&
+        text().includes('上周未完成') &&
+        !text().includes('上周已完成')
+    );
+
+    click('[data-act="view-weeks"]');
+    await waitFor(() => $$('.todo-week').length === 2, 8000, '回到两周视图');
+    const noteRow = $$('.todo-row').find(
+      (r) => r.querySelector('.todo-title').textContent.trim() === '本周未完成A'
+    );
+    noteRow.querySelector('.todo-note').click();
+    const noteInput = $('.todo-note-input');
+    noteInput.value = '先联系运维';
+    noteInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await sleep(500);
+    const savedNote = (await window.api.todos.list()).find((t) => t.id === 'td-a');
+    record('待办：说明可写入', Boolean(savedNote) && savedNote.note === '先联系运维', savedNote && savedNote.note);
+
+    const noteRow2 = $$('.todo-row').find(
+      (r) => r.querySelector('.todo-title').textContent.trim() === '本周未完成A'
+    );
+    noteRow2.querySelector('.todo-note').click();
+    const noteInput2 = $('.todo-note-input');
+    noteInput2.value = '';
+    noteInput2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await sleep(500);
+    const cleared = (await window.api.todos.list()).find((t) => t.id === 'td-a');
+    record('待办：说明可清空', Boolean(cleared) && cleared.note === '');
+
+    click('[data-act="prev-weeks"]');
+    await sleep(300);
+    record('待办：可往前翻一组', text().includes('两周前') && $$('.todo-week').length === 2);
+
+    click('[data-act="this-weeks"]');
+    await sleep(300);
+    setVal('#todo-input', '新增测试');
+    click('[data-act="add"]');
+    await sleep(500);
+    const added = (await window.api.todos.list()).find((t) => t.title === '新增测试');
+    record(
+      '待办：新增默认今天',
+      Boolean(added) && added.plan_date === todayStr,
+      added ? added.plan_date : '未新增'
     );
 
     await window.api.todos.openWindow();
@@ -200,17 +356,117 @@
     await sleep(300);
     record('待办悬浮窗可关闭', (await window.api.todos.windowStatus()) === false);
 
-    // 17 悬浮小窗
-    const list = await window.api.instances.list();
-    const instId = list[0] && list[0].id;
-    await window.api.overlay.open(instId);
-    await sleep(600);
-    const opened = await window.api.overlay.status();
-    record('悬浮窗可打开', opened === true);
-    await window.api.overlay.close();
+    // 17 截图路径与查看
+    const doneInst = (await window.api.instances.list()).find((i) => i.status === 'done');
+    const shotPaths = await window.api.instances.paths(doneInst.id);
+    record('截图目录含 instances', /instances/i.test(shotPaths.dir), shotPaths.dir);
+    await App.go('instance', { id: doneInst.id });
+    await waitFor(() => $('.shot-thumb'), 8000, '步骤截图');
+    record('已完成实例显示步骤截图', $$('.shot-thumb').length >= 2, $$('.shot-thumb').length + ' 张');
+    await waitFor(() => {
+      const im = $('.shot-thumb img');
+      return im && im.naturalWidth > 0;
+    }, 8000, '缩略图加载');
+    const thumbImg = $('.shot-thumb img');
+    record(
+      '截图缩略图实际加载',
+      Boolean(thumbImg && thumbImg.naturalWidth > 0),
+      thumbImg ? thumbImg.naturalWidth + 'px' : '无图'
+    );
+    record(
+      '截图显示时间',
+      /\d{2}:\d{2}:\d{2}/.test(($('.shot-time') || {}).textContent || ''),
+      ($('.shot-time') || {}).textContent || ''
+    );
+    const thumb = $('.shot-thumb');
+    if (thumb) {
+      thumb.click();
+      await waitFor(() => $('.lightbox'), 5000, '大图预览');
+      record('点击截图打开预览', !!$('.lightbox img'));
+      const footBtns = $$('.modal-foot .btn');
+      if (footBtns.length) footBtns[footBtns.length - 1].click();
+      await sleep(300);
+    } else {
+      record('点击截图打开预览', false, '没有截图可点');
+    }
+
+    // 18 悬浮小窗多开
+    // 开始使用页创建实例时会自动打开一个悬浮窗，先清理掉
+    for (const leftover of await window.api.overlay.states()) {
+      await window.api.overlay.close(leftover);
+    }
     await sleep(400);
-    const closed = await window.api.overlay.status();
-    record('悬浮窗可关闭', closed === false);
+
+    const instA = (
+      await window.api.instances.create({
+        templateId: 'tpl-uitest',
+        values: { host: '10.1.1.2' },
+        name: '多开测试A',
+      })
+    ).id;
+    const instB = (
+      await window.api.instances.create({
+        templateId: 'tpl-uitest',
+        values: { host: '10.1.1.3' },
+        name: '多开测试B',
+      })
+    ).id;
+
+    await window.api.overlay.open(instA);
+    await window.api.overlay.open(instB);
+    await sleep(800);
+    record(
+      '两个悬浮窗可同时打开',
+      (await window.api.overlay.status(instA)) === true &&
+        (await window.api.overlay.status(instB)) === true
+    );
+    const states = await window.api.overlay.states();
+    record(
+      '悬浮窗状态按实例区分',
+      states.includes(instA) && states.includes(instB),
+      states.join(',')
+    );
+    const boundsA = await window.api.overlay.bounds(instA);
+    record('悬浮窗有位置信息', Boolean(boundsA && boundsA.width > 0 && boundsA.height > 0));
+
+    await window.api.overlay.close(instA);
+    await sleep(500);
+    record(
+      '关闭一个不影响另一个',
+      (await window.api.overlay.status(instA)) === false &&
+        (await window.api.overlay.status(instB)) === true
+    );
+
+    await window.api.overlay.close(instB);
+    await sleep(500);
+    record('全部关闭后无残留窗口', (await window.api.overlay.states()).length === 0);
+
+    await window.api.overlay.open(instA);
+    await sleep(700);
+    const reopened = await window.api.overlay.bounds(instA);
+    record(
+      '重开记住窗口位置',
+      Boolean(reopened && reopened.x === boundsA.x && reopened.y === boundsA.y),
+      reopened ? `${reopened.x},${reopened.y}` : '未恢复'
+    );
+    await window.api.overlay.close(instA);
+    await sleep(300);
+
+    // 19 截图串行化：并发勾选两个实例
+    const [checkedA, checkedB] = await Promise.all([
+      window.api.instances.check(instA, 0),
+      window.api.instances.check(instB, 0),
+    ]);
+    const shotsA = checkedA.steps[0].shots || [];
+    const shotsB = checkedB.steps[0].shots || [];
+    record(
+      '并发勾选截图都成功',
+      shotsA.length === 1 &&
+        shotsB.length === 1 &&
+        !checkedA.steps[0].shot_error &&
+        !checkedB.steps[0].shot_error,
+      `${shotsA.length} / ${shotsB.length}`
+    );
   } catch (err) {
     record('脚本异常', false, String((err && err.stack) || err));
   }
