@@ -8,3 +8,4 @@ data/
 __pycache__/
 *.log
 uitest-result.json
+config/settings.json

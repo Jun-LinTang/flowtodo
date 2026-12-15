@@ -10,6 +10,7 @@ const { Store } = require('./store');
 const models = require('./models');
 const capture = require('./capture');
 const { reportMarkdown } = require('./report');
+const weekly = require('./weekly');
 
 const store = new Store();
 
@@ -623,6 +624,12 @@ function registerIpc() {
     return true;
   });
 
+  /* ---- 周报 ---- */
+  ipcMain.handle('report:info', () => weekly.info());
+  ipcMain.handle('report:polish', (_e, titles) => weekly.polish(titles));
+  ipcMain.handle('report:build', (_e, payload) => weekly.build(payload));
+  ipcMain.handle('report:send', (_e, params) => weekly.send(params));
+
   ipcMain.handle('config:get', () => {
     const cfg = readConfig();
     return Object.assign({}, cfg, {
@@ -632,6 +639,21 @@ function registerIpc() {
       proposalsDir: store.proposalsDir,
       worklogsDir: store.worklogsDir,
     });
+  });
+
+  ipcMain.handle('config:set', (_e, patch) => {
+    const file = path.join(projectRoot(), 'config', 'settings.json');
+    let cfg = {};
+    try {
+      cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      cfg = {};
+    }
+    if (patch && typeof patch.showReport === 'boolean') {
+      cfg.showReport = patch.showReport;
+    }
+    fs.writeFileSync(file, JSON.stringify(cfg, null, 2), 'utf8');
+    return true;
   });
 
   /* ---- 工作记录 ---- */

@@ -5,6 +5,7 @@
 
   window.Pages.cleanup = async function (root, params, app) {
     let stats = await window.api.cleanup.stats();
+    let cfg = await window.api.config.get();
 
     function html() {
       return `
@@ -32,6 +33,23 @@
           <div class="card-body">
             <div class="evidence-path">${UI.esc(stats.root)}</div>
             <div class="hint">templates/ 存模板，instances/&lt;实例ID&gt;/ 存实例 JSON、events.log 和 shots/ 截图。</div>
+          </div>
+        </div>
+
+        <div class="card mb-12">
+          <div class="card-head">
+            <div class="card-title">功能开关</div>
+            <div class="card-sub">默认关闭，避免其他人误触</div>
+          </div>
+          <div class="card-body">
+            <label class="switch">
+              <input type="checkbox" id="show-report" ${cfg.showReport === true ? 'checked' : ''} />
+              <span class="switch-track"></span>
+              <span class="switch-label">显示「周报」页面</span>
+            </label>
+            <div class="hint" style="margin-top:10px">
+              周报的发送逻辑当前写死 Foxmail，仅供作者本人使用；其他人使用前请根据自己的邮箱环境修改发送逻辑。
+            </div>
           </div>
         </div>
 
@@ -120,6 +138,27 @@
         render();
         UI.toast(count ? `已删除 ${count} 个实例` : '没有符合条件的实例');
       }
+    };
+
+    root.onchange = async (e) => {
+      if (e.target.id !== 'show-report') return;
+      const on = e.target.checked;
+      if (on) {
+        const ok = await UI.confirm({
+          title: '开启周报页面',
+          message:
+            '周报的发送逻辑当前写死 Foxmail，仅供作者本人使用。\n其他人使用前请根据自己的邮箱环境修改发送逻辑。\n确认开启吗？',
+          okText: '确认开启',
+        });
+        if (!ok) {
+          e.target.checked = false;
+          return;
+        }
+      }
+      await window.api.config.set({ showReport: on });
+      cfg.showReport = on;
+      app.setReportVisible(on);
+      UI.toast(on ? '已开启周报页面' : '已隐藏周报页面');
     };
 
     render();

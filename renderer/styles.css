@@ -2036,3 +2036,17 @@ a {
   font-size: 12.5px;
   white-space: pre-wrap;
 }
+
+/* ---- 周报页 ---- */
+.rpt-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #e3e5ea; }
+.rpt-row:last-child { border-bottom: none; }
+.rpt-row-main { flex: 1; min-width: 0; }
+.rpt-note { font-size: 12px; margin-top: 4px; }
+.rpt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 720px) { .rpt-grid { grid-template-columns: 1fr; } }
+.rpt-log { max-height: 260px; overflow: auto; background: #0f1115; color: #d7dbe0; border-radius: 8px; padding: 10px; font-family: Consolas, Menlo, monospace; font-size: 12px; line-height: 1.7; }
+.rpt-log-line { white-space: pre-wrap; word-break: break-all; }
+.rpt-log-time { color: #6b7280; margin-right: 8px; }
+.rpt-log-line.ok { color: #7ee2a8; }
+.rpt-log-line.err { color: #ff8a8a; }
+.rpt-log-empty { color: #6b7280; }

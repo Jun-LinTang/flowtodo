@@ -53,6 +53,14 @@ contextBridge.exposeInMainWorld('api', {
 
   config: {
     get: () => invoke('config:get'),
+    set: (patch) => invoke('config:set', patch),
+  },
+
+  report: {
+    info: () => invoke('report:info'),
+    polish: (titles) => invoke('report:polish', titles),
+    build: (payload) => invoke('report:build', payload),
+    send: (params) => invoke('report:send', params),
   },
 
   worklogs: {

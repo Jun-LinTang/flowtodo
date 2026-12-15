@@ -12,6 +12,7 @@
     verify: 'instances',
     worklogs: 'worklogs',
     worklog: 'worklogs',
+    report: 'report',
     todos: 'todos',
     cleanup: 'cleanup',
   };
@@ -24,6 +25,9 @@
     async init() {
       this.info = await window.api.info();
       window.FT = { root: this.info.root };
+
+      const cfg = await window.api.config.get();
+      this.setReportVisible(cfg.showReport === true);
 
       document.getElementById('store-path').textContent = this.info.root;
       document.getElementById('store-box').title = this.info.root;
@@ -105,6 +109,11 @@
       const y = main ? main.scrollTop : 0;
       const params = Object.assign({}, this.currentParams, { __scroll: y });
       return this.go(this.currentName, params);
+    },
+
+    setReportVisible(show) {
+      const btn = document.querySelector('.nav-item[data-route="report"]');
+      if (btn) btn.style.display = show ? '' : 'none';
     },
 
     setActive(route) {

@@ -1,0 +1,24 @@
+{
+  "workspace": "",
+  "dataDir": "data",
+  "dshPath": "",
+  "promptFile": "prompts/extract-template.md",
+  "proposalDir": "data/proposals",
+  "worklogDir": "data/worklogs",
+  "reportDir": "D:\\path\\to\\周报",
+  "reportBackendDir": "report-backend",
+  "pythonPath": "python",
+  "ollamaModel": "qwen3:4b-instruct-2507-q4_K_M",
+  "foxmailPath": "C:\\path\\to\\Foxmail.exe",
+  "reportDefaults": {
+    "name": "你的姓名",
+    "project": "项目名称",
+    "worktype": "工作类型",
+    "demand": "工作需求",
+    "done": 1
+  },
+  "locale": "zh-CN",
+  "showReport": false,
+  "autoOpenRecordOverlay": true,
+  "notes": "复制本文件为 settings.json 后按本机环境修改；dshPath 留空表示自动查找 DeepSeek Harness"
+}
